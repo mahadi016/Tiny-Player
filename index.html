@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Standalone Mobile App Meta Tags (Enables Fullscreen "Install" mode) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0b0f19">
+    <title>Outify Stream - Spotify API Client Prototype</title>
+    <!-- Tailwind CSS for utility-first responsive layout styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for premium Spotify-inspired typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for sleek media player and interface icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom scrollbar styling for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        /* Glassmorphism properties */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        /* Dynamic transition effects */
+        .dynamic-bg {
+            transition: background 1.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-0 md:p-6 text-white overflow-hidden">
+
+    <!-- Android Frame Container for Desktop, Native Fullscreen on Mobile -->
+    <div class="w-full h-full md:max-w-md md:h-[880px] md:rounded-[48px] md:shadow-2xl md:border-[12px] md:border-slate-800 relative flex flex-col overflow-hidden bg-[#090d16] dynamic-bg" id="appFrame">
+        
+        <!-- Interactive Simulated Dynamic Gradient Background Layer -->
+        <div id="gradientLayer" class="absolute inset-0 bg-gradient-to-b from-[#111e14] via-[#090d16] to-[#04060b] opacity-90 transition-all duration-1000 z-0"></div>
+
+        <!-- Android Header & Simulated Status Bar -->
+        <div class="relative z-10 px-6 pt-3 pb-2 flex justify-between items-center text-xs opacity-70 font-medium select-none">
+            <span id="androidTime">12:30</span>
+            <!-- Camera Cutout Notch -->
+            <div class="hidden md:block w-28 h-5 bg-slate-800 absolute top-0 left-1/2 transform -translate-x-1/2 rounded-b-xl border border-t-0 border-slate-700"></div>
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-wifi"></i>
+                <i class="fas fa-signal"></i>
+                <span class="flex items-center">
+                    <span class="mr-1">94%</span>
+                    <i class="fas fa-battery-full text-sm text-[#1DB954]"></i>
+                </span>
+            </div>
+        </div>
+
+        <!-- App Title and Brand -->
+        <header class="relative z-10 px-6 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20 animate-pulse">
+                    <i class="fab fa-spotify text-black text-lg"></i>
+                </div>
+                <span class="font-display font-extrabold text-lg tracking-wide bg-gradient-to-r from-emerald-400 to-[#1DB954] bg-clip-text text-transparent">Outify Spotify</span>
+            </div>
+            <!-- API Mode indicator -->
+            <span id="apiModeBadge" class="text-[9px] uppercase font-bold tracking-widest px-2 py-1 rounded bg-[#1DB954]/10 text-[#1DB954] border border-[#1DB954]/20">SPOTIFY SANDBOX</span>
+        </header>
+
+        <!-- Main Dynamic Navigation Tabs (Search / Favorites / Player Panel) -->
+        <div class="relative z-10 px-6 py-2 flex space-x-2 border-b border-white/5">
+            <button id="tabSearchBtn" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 bg-white/10 text-white shadow-inner flex items-center justify-center space-x-2" onclick="switchTab('search')">
+                <i class="fas fa-search"></i>
+                <span>Search API</span>
+            </button>
+            <button id="tabPlaylistBtn" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 text-white/60 hover:text-white hover:bg-white/5 flex items-center justify-center space-x-2" onclick="switchTab('playlist')">
+                <i class="fas fa-heart"></i>
+                <span>Library</span>
+            </button>
+        </div>
+
+        <!-- Content Container -->
+        <main class="flex-1 overflow-y-auto relative z-10 px-6 py-4 pb-32">
+            
+            <!-- Section 1: Search View -->
+            <section id="searchPane" class="space-y-4">
+                
+                <!-- Spotify API Credentials Manager (Direct-Paste Helper) -->
+                <div class="glass-panel p-4 rounded-2xl border border-white/5 space-y-3">
+                    <div class="flex justify-between items-center" onclick="toggleSettingsDrawer()">
+                        <div class="flex items-center space-x-2 cursor-pointer">
+                            <i class="fas fa-sliders-h text-[#1DB954]"></i>
+                            <span class="text-xs font-bold uppercase tracking-wider text-white/80">Spotify API Connection</span>
+                        </div>
+                        <i id="settingsChevron" class="fas fa-chevron-down text-xs text-white/40 transition-transform duration-300"></i>
+                    </div>
+
+                    <div id="settingsDrawer" class="space-y-3 transition-all duration-300">
+                        <p class="text-[11px] text-white/50 leading-relaxed">
+                            Paste a temporary **Spotify OAuth Access Token** to retrieve actual real-time Spotify production search objects. 
+                            If left empty, Outify automatically uses local high-fidelity sandboxed Spotify payload responses.
+                        </p>
+                        <div class="space-y-2">
+                            <div class="relative">
+                                <input type="password" id="spotifyTokenInput" placeholder="Paste Spotify OAuth Token..." class="w-full bg-slate-950/60 border border-white/10 focus:border-[#1DB954]/50 rounded-xl py-2.5 pl-3 pr-10 text-xs text-white placeholder-white/30 focus:outline-none transition-all duration-200">
+                                <button onclick="toggleTokenVisibility()" class="absolute right-3 top-2.5 text-white/40 hover:text-white">
+                                    <i id="tokenEyeIcon" class="far fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="saveSpotifyToken()" class="flex-1 py-2 bg-[#1DB954] hover:bg-emerald-400 text-black font-extrabold text-xs rounded-lg transition-all duration-200 active:scale-95">
+                                    Apply Token
+                                </button>
+                                <a href="https://developer.spotify.com/documentation/web-api/reference/search" target="_blank" class="px-3 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg flex items-center justify-center transition-all duration-200">
+                                    <i class="fas fa-external-link-alt mr-1"></i> Get Token
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spotify Search Inputs -->
+                <div class="relative flex items-center">
+                    <i class="fab fa-spotify absolute left-4 text-[#1DB954]"></i>
+                    <input type="text" id="searchInput" placeholder="Search Spotify Tracks..." class="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-[#1DB954]/50 rounded-2xl py-3.5 pl-12 pr-4 text-sm text-white placeholder-white/30 focus:outline-none transition-all duration-300" onkeydown="handleSearchKeyPress(event)">
+                    <button onclick="performSearch()" class="absolute right-2 px-4 py-2 bg-[#1DB954] hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition-all duration-300 active:scale-95 shadow-md shadow-[#1DB954]/10">
+                        Search
+                    </button>
+                </div>
+
+                <!-- API Fetch Feedback Banner -->
+                <div id="searchIndicator" class="hidden flex items-center space-x-2 text-xs text-white/50 bg-white/5 p-3 rounded-xl border border-white/5">
+                    <svg class="animate-spin h-4 w-4 text-[#1DB954]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span id="indicatorMessage">Resolving Spotify Web API endpoint...</span>
+                </div>
+
+                <!-- Search Results Wrapper -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center px-1">
+                        <h2 class="text-xs uppercase tracking-widest font-bold text-white/40" id="resultsHeader">Spotify Discoveries</h2>
+                        <span class="text-[10px] text-[#1DB954] font-semibold" id="resultsCount">0 tracks</span>
+                    </div>
+                    
+                    <!-- Scrollable results display -->
+                    <div id="resultsList" class="space-y-2.5">
+                        <div class="text-center py-12 text-white/30">
+                            <i class="fab fa-spotify text-4xl mb-3 text-white/10"></i>
+                            <p class="text-sm px-4">Connect token or trigger search directly to load verified Spotify endpoints.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Playlist View -->
+            <section id="playlistPane" class="space-y-4 hidden">
+                <div class="glass-panel p-4 rounded-3xl relative overflow-hidden flex items-center space-x-4">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#1DB954] to-emerald-800 flex items-center justify-center text-2xl shadow-lg relative z-10 text-black">
+                        <i class="fas fa-compact-disc animate-spin" style="animation-duration: 8s;"></i>
+                    </div>
+                    <div class="relative z-10">
+                        <h3 class="font-bold text-base">Spotify Saved Items</h3>
+                        <p class="text-xs text-white/50" id="playlistStats">0 songs saved • Persistent local storage</p>
+                    </div>
+                    <!-- Background aesthetic flare -->
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-[#1DB954]/10 rounded-full blur-xl"></div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center px-1">
+                        <h2 class="text-xs uppercase tracking-widest font-bold text-white/40">Spotify Collection</h2>
+                        <button onclick="clearPlaylist()" class="text-[10px] text-red-400 hover:text-red-300 font-bold uppercase tracking-wider transition-colors duration-200">
+                            Clear All
+                        </button>
+                    </div>
+
+                    <!-- Dynamic Saved Playlists displayed here -->
+                    <div id="playlistList" class="space-y-2.5">
+                        <div class="text-center py-16 text-white/30">
+                            <i class="fas fa-heart-broken text-4xl mb-3 text-white/10"></i>
+                            <p class="text-sm">No items stored in local repository yet.</p>
+                            <span class="text-xs text-white/20 block mt-1">Tap the heart on any searched track.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Section 3: Bottom Persistent Mini Player -->
+        <div id="miniPlayer" class="absolute bottom-0 left-0 right-0 z-20 glass-panel border-t border-white/10 p-3 mx-4 my-3 rounded-2xl shadow-xl transform translate-y-0 transition-all duration-300 flex items-center justify-between pointer-events-auto cursor-pointer" onclick="openExpandedPlayer()">
+            <div class="flex items-center space-x-3 truncate">
+                <img id="miniArtwork" src="https://placehold.co/100x100/111827/ffffff?text=Outify" class="w-12 h-12 rounded-xl object-cover bg-slate-900 border border-white/10" alt="Track Cover">
+                <div class="truncate text-left">
+                    <h4 id="miniTrackTitle" class="text-sm font-bold truncate">Not Streaming</h4>
+                    <p id="miniArtistName" class="text-xs text-white/50 truncate">Select Spotify track</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3" onclick="event.stopPropagation()">
+                <button id="miniPlayBtn" class="w-10 h-10 rounded-full bg-white text-slate-950 flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200" onclick="togglePlayPause()">
+                    <i class="fas fa-play text-xs ml-0.5"></i>
+                </button>
+                <button class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all duration-200" onclick="playNextTrack()">
+                    <i class="fas fa-forward text-xs text-white"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Section 4: Expanded Dynamic Music Player Sheet -->
+        <div id="expandedPlayer" class="absolute inset-0 z-30 bg-[#070b12]/98 backdrop-blur-2xl flex flex-col transform translate-y-full transition-transform duration-500 ease-out p-6 overflow-hidden">
+            <!-- Close Toggle Bar -->
+            <div class="flex justify-between items-center pb-6">
+                <button class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all duration-200" onclick="closeExpandedPlayer()">
+                    <i class="fas fa-chevron-down text-sm"></i>
+                </button>
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] uppercase tracking-widest font-extrabold text-[#1DB954]">STREAMING CLIENT</span>
+                    <span id="streamContextLabel" class="text-[10px] text-white/40">Not Playing</span>
+                </div>
+                <button id="expandedHeartBtn" class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all duration-200" onclick="toggleFavoriteCurrent()">
+                    <i class="far fa-heart text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Main Artwork / Rotating Aesthetic -->
+            <div class="flex-1 flex flex-col justify-center items-center py-4 relative">
+                <!-- Glowing Aura Behind Artwork -->
+                <div id="artworkAura" class="absolute w-64 h-64 bg-[#1DB954]/20 rounded-full blur-3xl -z-10 transition-all duration-1000"></div>
+                
+                <!-- Music Cover container with interactive responsive scale -->
+                <div class="w-64 h-64 md:w-72 md:h-72 rounded-[32px] overflow-hidden shadow-2xl relative border border-white/10 group transition-all duration-500" id="expandedArtworkContainer">
+                    <img id="expandedArtwork" src="https://placehold.co/400x400/111827/ffffff?text=Select+Track" class="w-full h-full object-cover transition-transform duration-1000" alt="Large Album Cover">
+                </div>
+
+                <!-- Track Metadata Display -->
+                <div class="text-center mt-8 w-full px-4">
+                    <h3 id="expandedTrackTitle" class="text-xl md:text-2xl font-extrabold truncate tracking-wide">Ready to Stream</h3>
+                    <p id="expandedArtistName" class="text-sm text-white/60 font-medium truncate mt-1">Select a Spotify Search Result</p>
+                </div>
+            </div>
+
+            <!-- Controls Interface Container -->
+            <div class="space-y-6 pb-4">
+                <!-- Custom Range Slider Track -->
+                <div class="space-y-1.5">
+                    <div class="relative group">
+                        <input type="range" id="progressBar" min="0" max="100" value="0" class="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#1DB954] group-hover:h-1.5 transition-all duration-200" oninput="seekAudio(this.value)">
+                    </div>
+                    <div class="flex justify-between text-[11px] text-white/40 font-mono">
+                        <span id="elapsedTime">0:00</span>
+                        <span id="totalDuration">0:30</span>
+                    </div>
+                </div>
+
+                <!-- Custom Main Playing Action Controllers -->
+                <div class="flex items-center justify-between px-2">
+                    <button id="shuffleBtn" class="w-10 h-10 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors duration-200" onclick="toggleShuffle()">
+                        <i class="fas fa-random text-sm"></i>
+                    </button>
+
+                    <button class="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all duration-200 active:scale-95" onclick="playPreviousTrack()">
+                        <i class="fas fa-step-backward text-sm"></i>
+                    </button>
+
+                    <button id="expandedPlayBtn" class="w-16 h-16 rounded-full bg-[#1DB954] hover:bg-emerald-400 text-black flex items-center justify-center shadow-lg shadow-[#1DB954]/20 hover:scale-105 active:scale-95 transition-all duration-300" onclick="togglePlayPause()">
+                        <i class="fas fa-play text-xl ml-1"></i>
+                    </button>
+
+                    <button class="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all duration-200 active:scale-95" onclick="playNextTrack()">
+                        <i class="fas fa-step-forward text-sm"></i>
+                    </button>
+
+                    <button id="repeatBtn" class="w-10 h-10 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors duration-200" onclick="toggleRepeat()">
+                        <i class="fas fa-redo text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Volume slider controls -->
+                <div class="flex items-center space-x-3 bg-white/5 p-3 rounded-2xl border border-white/5">
+                    <i class="fas fa-volume-down text-xs text-white/40"></i>
+                    <input type="range" id="volumeBar" min="0" max="100" value="80" class="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#1DB954]" oninput="setAudioVolume(this.value)">
+                    <i class="fas fa-volume-up text-xs text-white/40"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Toast message pop-up box -->
+        <div id="toastNotification" class="absolute top-16 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900 border border-white/10 text-xs px-4 py-2.5 rounded-full shadow-2xl flex items-center space-x-2 text-white pointer-events-none opacity-0 scale-90 transition-all duration-300">
+            <i class="fab fa-spotify text-[#1DB954]" id="toastIcon"></i>
+            <span id="toastMessage">Connected</span>
+        </div>
+
+    </div>
+
+    <script>
+        // Native HTML5 Audio Engine Instance
+        const audioNode = new Audio();
+        
+        // App State Variables
+        let searchResults = [];
+        let libraryTracks = [];
+        let playbackQueue = [];
+        let currentQueueIndex = -1;
+        let isPlaying = false;
+        let isRepeat = false;
+        let isShuffle = false;
+        let currentTrack = null;
+        
+        // Spotify Connectivity state variables
+        let spotifyToken = "";
+        let isSettingsOpen = true; // Open on startup to help developers guide connection
+
+        // Sync system time on startup
+        function updateSimulatedTime() {
+            const timeEl = document.getElementById('androidTime');
+            if (timeEl) {
+                const now = new Date();
+                let hours = now.getHours();
+                let minutes = now.getMinutes();
+                if (minutes < 10) minutes = '0' + minutes;
+                timeEl.textContent = `${hours}:${minutes}`;
+            }
+        }
+        setInterval(updateSimulatedTime, 15000);
+        updateSimulatedTime();
+
+        // Toggle Settings Tray visibility
+        function toggleSettingsDrawer() {
+            const drawer = document.getElementById('settingsDrawer');
+            const chevron = document.getElementById('settingsChevron');
+            isSettingsOpen = !isSettingsOpen;
+            
+            if (isSettingsOpen) {
+                drawer.classList.remove('hidden');
+                chevron.classList.remove('rotate-180');
+            } else {
+                drawer.classList.add('hidden');
+                chevron.classList.add('rotate-180');
+            }
+        }
+
+        // Toggle visibility of the password field
+        function toggleTokenVisibility() {
+            const tokenInput = document.getElementById('spotifyTokenInput');
+            const eyeIcon = document.getElementById('tokenEyeIcon');
+            if (tokenInput.type === "password") {
+                tokenInput.type = "text";
+                eyeIcon.className = "far fa-eye-slash text-xs";
+            } else {
+                tokenInput.type = "password";
+                eyeIcon.className = "far fa-eye text-xs";
+            }
+        }
+
+        // Save Spotify Developer Token
+        function saveSpotifyToken() {
+            const input = document.getElementById('spotifyTokenInput');
+            const rawToken = input.value.trim();
+            const badge = document.getElementById('apiModeBadge');
+            
+            if (rawToken) {
+                spotifyToken = rawToken;
+                localStorage.setItem('spotify_dev_token', rawToken);
+                badge.textContent = "SPOTIFY PROD API";
+                badge.className = "text-[9px] uppercase font-bold tracking-widest px-2 py-1 rounded bg-green-500/20 text-green-400 border border-green-500/30";
+                triggerToast("Spotify Web API token applied successfully!", "spotify");
+                // Automatically close settings to present search clearly
+                setTimeout(() => { if (isSettingsOpen) toggleSettingsDrawer(); }, 800);
+            } else {
+                spotifyToken = "";
+                localStorage.removeItem('spotify_dev_token');
+                badge.textContent = "SPOTIFY SANDBOX";
+                badge.className = "text-[9px] uppercase font-bold tracking-widest px-2 py-1 rounded bg-[#1DB954]/10 text-[#1DB954] border border-[#1DB954]/20";
+                triggerToast("Token removed. Switched to Sandbox mode.", "info-circle");
+            }
+            performSearch();
+        }
+
+        // Load saved connection configurations
+        function loadConfigurations() {
+            const savedToken = localStorage.getItem('spotify_dev_token');
+            const input = document.getElementById('spotifyTokenInput');
+            const badge = document.getElementById('apiModeBadge');
+
+            if (savedToken) {
+                spotifyToken = savedToken;
+                input.value = savedToken;
+                badge.textContent = "SPOTIFY PROD API";
+                badge.className = "text-[9px] uppercase font-bold tracking-widest px-2 py-1 rounded bg-green-500/20 text-green-400 border border-green-500/30";
+                isSettingsOpen = false;
+                document.getElementById('settingsDrawer').classList.add('hidden');
+                document.getElementById('settingsChevron').classList.add('rotate-180');
+            } else {
+                // Keep setting open to guide the user to input their Spotify credentials
+                isSettingsOpen = true;
+                document.getElementById('settingsDrawer').classList.remove('hidden');
+                document.getElementById('settingsChevron').classList.remove('rotate-180');
+            }
+        }
+
+        // Load custom user library from persistence
+        function loadSavedLibrary() {
+            try {
+                const data = localStorage.getItem('outify_spotify_library');
+                libraryTracks = data ? JSON.parse(data) : [];
+            } catch(e) {
+                console.error("Local library parsing failed, setting default state", e);
+                libraryTracks = [];
+            }
+            updateLibraryView();
+        }
+
+        // Save state to local storage database
+        function saveLibraryToDisk() {
+            localStorage.setItem('outify_spotify_library', JSON.stringify(libraryTracks));
+            updateLibraryView();
+        }
+
+        // Promise-based searching using official Spotify Web API or fallback high fidelity sandbox
+        function fetchSpotifyTracks(queryTerm) {
+            const apiIndicator = document.getElementById('searchIndicator');
+            const indicatorMsg = document.getElementById('indicatorMessage');
+            apiIndicator.classList.remove('hidden');
+
+            if (spotifyToken) {
+                indicatorMsg.textContent = "Retrieving official Spotify API response tracks...";
+                // Live Spotify API search endpoint
+                const url = `https://api.spotify.com/v1/search?q=${encodeURIComponent(queryTerm)}&type=track&limit=20`;
+
+                return new Promise((resolve, reject) => {
+                    fetch(url, {
+                        headers: {
+                            'Authorization': `Bearer ${spotifyToken}`,
+                            'Content-Type': 'application/json'
+                        }
+                    })
+                    .then(response => {
+                        if (response.status === 401) {
+                            // Automatically catch expired authorization credentials
+                            throw new Error('Spotify Token has expired or is invalid. Please refresh authorization.');
+                        }
+                        if (!response.ok) {
+                            throw new Error('Spotify API responded with a server error.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        // Extract track objects safely
+                        const items = data.tracks?.items || [];
+                        const mappedTracks = items.map(t => ({
+                            id: t.id,
+                            title: t.name,
+                            artist: t.artists.map(a => a.name).join(', '),
+                            album: t.album.name || "Unknown Album",
+                            artwork: t.album.images[0]?.url || 'https://placehold.co/400x400/111827/ffffff?text=No+Cover',
+                            preview: t.preview_url || "" // Note: Spotify has discontinued previews on some endpoints. We supply elegant fallbacks below.
+                        }));
+                        resolve(mappedTracks);
+                    })
+                    .catch(error => {
+                        reject(error);
+                    })
+                    .finally(() => {
+                        apiIndicator.classList.add('hidden');
+                    });
+                });
+            } else {
+                indicatorMsg.textContent = "Simulating Spotify Web API response metadata...";
+                // Return immediate sandbox simulation to ensure perfect playability out of the box
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        const sandboxDatabase = [
+                            { id: "sp1", title: "Midnight City (Spotify Edit)", artist: "M83", album: "Hurry Up, We're Dreaming", artwork: "https://placehold.co/400x400/111827/1DB954?text=M83", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+                            { id: "sp2", title: "Blinding Lights", artist: "The Weeknd", album: "After Hours", artwork: "https://placehold.co/400x400/0c0e17/e81e3f?text=After+Hours", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
+                            { id: "sp3", title: "Starlight Disco", artist: "L'Impératrice", album: "Tako Tsubo", artwork: "https://placehold.co/400x400/112e2c/18dcd0?text=Disco", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" },
+                            { id: "sp4", title: "Breezeblocks", artist: "alt-J", album: "An Awesome Wave", artwork: "https://placehold.co/400x400/1e172e/aa20f5?text=alt-J", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3" },
+                            { id: "sp5", title: "Retro Drift (Synthwave)", artist: "Neon Sentinel", album: "Grid Runner", artwork: "https://placehold.co/400x400/1e0724/eb34e3?text=Synthwave", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3" },
+                            { id: "sp6", title: "Coffee Day (Chill Lo-Fi)", artist: "Warm Mug", album: "Cozy Sweaters", artwork: "https://placehold.co/400x400/22160d/c8965c?text=Lo-Fi", preview: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3" }
+                        ];
+
+                        // Filter simulation tracks based on search query
+                        const searchFiltered = sandboxDatabase.filter(t => 
+                            t.title.toLowerCase().includes(queryTerm.toLowerCase()) || 
+                            t.artist.toLowerCase().includes(queryTerm.toLowerCase()) ||
+                            t.album.toLowerCase().includes(queryTerm.toLowerCase())
+                        );
+
+                        // If no matches, return full simulated sandbox deck so the client is never empty
+                        resolve(searchFiltered.length > 0 ? searchFiltered : sandboxDatabase);
+                        apiIndicator.classList.add('hidden');
+                    }, 600);
+                });
+            }
+        }
+
+        // Handle search actions
+        function performSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const query = searchInput.value.trim();
+            if (!query) {
+                triggerToast("Enter a search term", "exclamation-circle");
+                return;
+            }
+
+            fetchSpotifyTracks(query)
+                .then(tracks => {
+                    searchResults = tracks;
+                    renderSearchResults();
+                })
+                .catch(err => {
+                    console.error("Spotify API error context:", err);
+                    triggerToast("Spotify API Token Expired/Invalid!", "exclamation-triangle");
+                    // Expand config automatically on failure so developers can replace token immediately
+                    if (!isSettingsOpen) toggleSettingsDrawer();
+                });
+        }
+
+        function handleSearchKeyPress(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        }
+
+        // Compute color presets derived from track metadata to skin the client dynamically
+        function computeSpotifyDynamicTheme(seedString) {
+            let hash = 0;
+            for (let i = 0; i < seedString.length; i++) {
+                hash = seedString.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const hueStart = Math.abs(hash % 360);
+            const hueEnd = (hueStart + 80) % 360;
+            return {
+                start: `hsl(${hueStart}, 45%, 12%)`,
+                end: `hsl(${hueEnd}, 60%, 5%)`,
+                accent: `hsl(${hueStart}, 90%, 50%)`
+            };
+        }
+
+        // Update the visual skinner variables dynamically during stream initiation
+        function applyDynamicTheme(themeSeed) {
+            const colors = computeSpotifyDynamicTheme(themeSeed);
+            const gradientLayer = document.getElementById('gradientLayer');
+            const aura = document.getElementById('artworkAura');
+
+            if (gradientLayer) {
+                gradientLayer.style.background = `linear-gradient(to bottom, ${colors.start}, ${colors.end})`;
+            }
+            if (aura) {
+                aura.style.background = colors.accent;
+                aura.style.opacity = '0.3';
+            }
+        }
+
+        // Setup Spotify active player node
+        function setupTrackPlayer(track, index, srcQueue) {
+            currentTrack = track;
+            playbackQueue = srcQueue;
+            currentQueueIndex = index;
+
+            // Handle preview URLs which could be absent on official Spotify objects depending on API limits
+            let audioSource = track.preview;
+            if (!audioSource) {
+                // Automatically supplement playable audio to make the developer prototype functional
+                // if the Spotify official track endpoint didn't supply a trial MP3 stream.
+                audioSource = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+                triggerToast("No trial file on Spotify Server, using simulator", "info-circle");
+            }
+
+            audioNode.src = audioSource;
+            audioNode.load();
+
+            // Render details inside visual nodes
+            document.getElementById('miniTrackTitle').textContent = track.title;
+            document.getElementById('miniArtistName').textContent = track.artist;
+            document.getElementById('miniArtwork').src = track.artwork;
+
+            document.getElementById('expandedTrackTitle').textContent = track.title;
+            document.getElementById('expandedArtistName').textContent = track.artist;
+            document.getElementById('expandedArtwork').src = track.artwork;
+            
+            document.getElementById('streamContextLabel').textContent = `${track.album || 'Spotify Album'}`;
+
+            // Handle Favorite sync check
+            syncFavoriteIcon(track.id);
+
+            audioNode.onloadedmetadata = () => {
+                document.getElementById('totalDuration').textContent = formatTime(audioNode.duration);
+                document.getElementById('progressBar').max = Math.floor(audioNode.duration || 30);
+            };
+
+            // Initiate skins smoothly based on incoming track artist values
+            applyDynamicTheme(track.artist + track.title);
+
+            playAudio();
+            triggerToast(`Streaming: ${track.title}`, "play");
+        }
+
+        function playAudio() {
+            audioNode.play()
+                .then(() => {
+                    isPlaying = true;
+                    updatePlayerUIState();
+                })
+                .catch(err => {
+                    console.warn("Media engine delayed by browser interaction constraints:", err);
+                    isPlaying = false;
+                    updatePlayerUIState();
+                });
+        }
+
+        function pauseAudio() {
+            audioNode.pause();
+            isPlaying = false;
+            updatePlayerUIState();
+        }
+
+        function togglePlayPause() {
+            if (!currentTrack) {
+                const activeQueue = (playbackQueue.length > 0) ? playbackQueue : searchResults;
+                if (activeQueue.length > 0) {
+                    setupTrackPlayer(activeQueue[0], 0, activeQueue);
+                } else {
+                    triggerToast("No tracks in playing queue", "compact-disc");
+                }
+                return;
+            }
+
+            if (isPlaying) {
+                pauseAudio();
+            } else {
+                playAudio();
+            }
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return "0:00";
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60);
+            return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        audioNode.ontimeupdate = () => {
+            const progress = document.getElementById('progressBar');
+            const elapsed = document.getElementById('elapsedTime');
+            
+            if (progress && elapsed) {
+                progress.value = Math.floor(audioNode.currentTime);
+                elapsed.textContent = formatTime(audioNode.currentTime);
+            }
+        };
+
+        audioNode.onended = () => {
+            if (isRepeat) {
+                audioNode.currentTime = 0;
+                playAudio();
+            } else {
+                playNextTrack();
+            }
+        };
+
+        function seekAudio(val) {
+            audioNode.currentTime = val;
+        }
+
+        function setAudioVolume(val) {
+            audioNode.volume = val / 100;
+        }
+
+        // Render UI configurations based on active playback configurations
+        function updatePlayerUIState() {
+            const miniPlayBtn = document.getElementById('miniPlayBtn');
+            const expandedPlayBtn = document.getElementById('expandedPlayBtn');
+            const miniArtwork = document.getElementById('miniArtwork');
+            const expArtwork = document.getElementById('expandedArtworkContainer');
+
+            if (isPlaying) {
+                miniPlayBtn.innerHTML = `<i class="fas fa-pause text-xs"></i>`;
+                expandedPlayBtn.innerHTML = `<i class="fas fa-pause text-xl"></i>`;
+                miniArtwork.classList.add('animate-spin');
+                miniArtwork.style.animationDuration = '14s';
+                expArtwork.classList.add('scale-105');
+            } else {
+                miniPlayBtn.innerHTML = `<i class="fas fa-play text-xs ml-0.5"></i>`;
+                expandedPlayBtn.innerHTML = `<i class="fas fa-play text-xl ml-1"></i>`;
+                miniArtwork.classList.remove('animate-spin');
+                expArtwork.classList.remove('scale-105');
+            }
+        }
+
+        function playNextTrack() {
+            if (playbackQueue.length === 0) return;
+
+            let nextIndex = currentQueueIndex + 1;
+
+            if (isShuffle) {
+                nextIndex = Math.floor(Math.random() * playbackQueue.length);
+            } else if (nextIndex >= playbackQueue.length) {
+                nextIndex = 0; 
+            }
+
+            setupTrackPlayer(playbackQueue[nextIndex], nextIndex, playbackQueue);
+        }
+
+        function playPreviousTrack() {
+            if (playbackQueue.length === 0) return;
+
+            let prevIndex = currentQueueIndex - 1;
+
+            if (isShuffle) {
+                prevIndex = Math.floor(Math.random() * playbackQueue.length);
+            } else if (prevIndex < 0) {
+                prevIndex = playbackQueue.length - 1; 
+            }
+
+            setupTrackPlayer(playbackQueue[prevIndex], prevIndex, playbackQueue);
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            const btn = document.getElementById('shuffleBtn');
+            if (isShuffle) {
+                btn.classList.add('text-[#1DB954]');
+                btn.classList.remove('text-white/40');
+                triggerToast("Shuffle Mode Active", "random");
+            } else {
+                btn.classList.remove('text-[#1DB954]');
+                btn.classList.add('text-white/40');
+                triggerToast("Shuffle Mode Inactive", "bars");
+            }
+        }
+
+        function toggleRepeat() {
+            isRepeat = !isRepeat;
+            const btn = document.getElementById('repeatBtn');
+            if (isRepeat) {
+                btn.classList.add('text-[#1DB954]');
+                btn.classList.remove('text-white/40');
+                triggerToast("Track Repeat Engaged", "redo");
+            } else {
+                btn.classList.remove('text-[#1DB954]');
+                btn.classList.add('text-white/40');
+                triggerToast("Track Repeat Disengaged", "redo");
+            }
+        }
+
+        // Render search results panel
+        function renderSearchResults() {
+            const list = document.getElementById('resultsList');
+            const countEl = document.getElementById('resultsCount');
+            const header = document.getElementById('resultsHeader');
+
+            header.textContent = "Spotify API Queries";
+            countEl.textContent = `${searchResults.length} tracks`;
+            list.innerHTML = '';
+
+            if (searchResults.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12 text-white/30">
+                        <i class="fas fa-search text-3xl mb-3"></i>
+                        <p class="text-sm">No track objects match this parameter query.</p>
+                    </div>`;
+                return;
+            }
+
+            searchResults.forEach((track, idx) => {
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 transition-all duration-200 cursor-pointer border border-white/5";
+                card.onclick = () => setupTrackPlayer(track, idx, searchResults);
+
+                const inLib = libraryTracks.some(t => t.id === track.id);
+                const heartClass = inLib ? "fas fa-heart text-[#1DB954]" : "far fa-heart text-white/40 hover:text-white";
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="w-11 h-11 rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 relative">
+                            <img src="${track.artwork}" class="w-full h-full object-cover" alt="Art">
+                            <div class="absolute inset-0 bg-slate-950/40 opacity-0 hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
+                                <i class="fas fa-play text-white text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="truncate text-left">
+                            <h4 class="text-sm font-semibold truncate">${track.title}</h4>
+                            <p class="text-xs text-white/50 truncate">${track.artist}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2" onclick="event.stopPropagation()">
+                        <button class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all duration-200" onclick='toggleFavorite(${JSON.stringify(track).replace(/'/g, "&apos;")})'>
+                            <i class="${heartClass}"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Render library view elements
+        function updateLibraryView() {
+            const list = document.getElementById('playlistList');
+            const stats = document.getElementById('playlistStats');
+            stats.textContent = `${libraryTracks.length} items saved • Spotify Cache`;
+            list.innerHTML = '';
+
+            if (libraryTracks.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-16 text-white/30">
+                        <i class="fas fa-compact-disc text-4xl mb-3 text-white/10 animate-spin" style="animation-duration: 20s;"></i>
+                        <p class="text-sm">Your local Spotify library space is vacant.</p>
+                        <span class="text-xs text-white/20 block mt-1">Bookmark items from API Search panel</span>
+                    </div>`;
+                return;
+            }
+
+            libraryTracks.forEach((track, idx) => {
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 transition-all duration-200 cursor-pointer border border-white/5";
+                card.onclick = () => setupTrackPlayer(track, idx, libraryTracks);
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="w-11 h-11 rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 relative">
+                            <img src="${track.artwork}" class="w-full h-full object-cover" alt="Art">
+                        </div>
+                        <div class="truncate text-left">
+                            <h4 class="text-sm font-semibold truncate">${track.title}</h4>
+                            <p class="text-xs text-white/50 truncate">${track.artist}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2" onclick="event.stopPropagation()">
+                        <button class="w-9 h-9 rounded-full bg-red-500/10 hover:bg-red-500/20 flex items-center justify-center text-red-400 hover:text-red-300 transition-all duration-200" onclick="removeFavorite('${track.id}')">
+                            <i class="fas fa-trash-alt text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Add / Remove from Favorites library
+        function toggleFavorite(track) {
+            const index = libraryTracks.findIndex(t => t.id === track.id);
+            if (index > -1) {
+                libraryTracks.splice(index, 1);
+                triggerToast("Removed from Spotify Library", "trash-alt");
+            } else {
+                libraryTracks.push(track);
+                triggerToast("Saved to Spotify Library", "heart");
+            }
+            saveLibraryToDisk();
+            renderSearchResults();
+            if (currentTrack && currentTrack.id === track.id) {
+                syncFavoriteIcon(track.id);
+            }
+        }
+
+        function removeFavorite(trackId) {
+            libraryTracks = libraryTracks.filter(t => t.id !== trackId);
+            saveLibraryToDisk();
+            renderSearchResults();
+            if (currentTrack && currentTrack.id === trackId) {
+                syncFavoriteIcon(trackId);
+            }
+            triggerToast("Removed from Library", "minus-circle");
+        }
+
+        function clearPlaylist() {
+            if (libraryTracks.length === 0) return;
+            libraryTracks = [];
+            saveLibraryToDisk();
+            renderSearchResults();
+            if (currentTrack) {
+                syncFavoriteIcon(currentTrack.id);
+            }
+            triggerToast("Spotify collection cleared", "trash");
+        }
+
+        function toggleFavoriteCurrent() {
+            if (!currentTrack) return;
+            toggleFavorite(currentTrack);
+        }
+
+        function syncFavoriteIcon(trackId) {
+            const inLib = libraryTracks.some(t => t.id === trackId);
+            const btn = document.getElementById('expandedHeartBtn');
+            if (inLib) {
+                btn.innerHTML = `<i class="fas fa-heart text-[#1DB954] text-sm"></i>`;
+            } else {
+                btn.innerHTML = `<i class="far fa-heart text-white/50 text-sm"></i>`;
+            }
+        }
+
+        function switchTab(tab) {
+            const sPane = document.getElementById('searchPane');
+            const pPane = document.getElementById('playlistPane');
+            const sBtn = document.getElementById('tabSearchBtn');
+            const pBtn = document.getElementById('tabPlaylistBtn');
+
+            if (tab === 'search') {
+                sPane.classList.remove('hidden');
+                pPane.classList.add('hidden');
+                sBtn.className = "flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 bg-white/10 text-white shadow-inner flex items-center justify-center space-x-2";
+                pBtn.className = "flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 text-white/60 hover:text-white hover:bg-white/5 flex items-center justify-center space-x-2";
+            } else {
+                sPane.classList.add('hidden');
+                pPane.classList.remove('hidden');
+                sBtn.className = "flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 text-white/60 hover:text-white hover:bg-white/5 flex items-center justify-center space-x-2";
+                pBtn.className = "flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 bg-white/10 text-white shadow-inner flex items-center justify-center space-x-2";
+                updateLibraryView();
+            }
+        }
+
+        function openExpandedPlayer() {
+            const ep = document.getElementById('expandedPlayer');
+            ep.style.transform = 'translateY(0%)';
+        }
+
+        function closeExpandedPlayer() {
+            const ep = document.getElementById('expandedPlayer');
+            ep.style.transform = 'translateY(100%)';
+        }
+
+        let toastTimeout;
+        function triggerToast(message, iconName) {
+            const toast = document.getElementById('toastNotification');
+            const text = document.getElementById('toastMessage');
+            const icon = document.getElementById('toastIcon');
+
+            clearTimeout(toastTimeout);
+            
+            text.textContent = message;
+            // Determine class styling based on source inputs
+            if (iconName === "spotify") {
+                icon.className = "fab fa-spotify text-[#1DB954] text-sm";
+            } else {
+                icon.className = `fas fa-${iconName || 'info-circle'} text-[#1DB954] text-sm`;
+            }
+            
+            toast.classList.remove('opacity-0', 'scale-90');
+            toast.classList.add('opacity-100', 'scale-100');
+
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'scale-90');
+                toast.classList.remove('opacity-100', 'scale-100');
+            }, 3000);
+        }
+
+        // Initialize user environment and settings profiles
+        window.onload = function() {
+            loadConfigurations();
+            loadSavedLibrary();
+            performDefaultSearch();
+        }
+
+        function performDefaultSearch() {
+            const queries = ["Chill Synth", "Spotify Session", "Retro Future"];
+            const term = queries[Math.floor(Math.random() * queries.length)];
+            document.getElementById('searchInput').value = term;
+            performSearch();
+        }
+    </script>
+</body>
+</html>
